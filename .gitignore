@@ -1,0 +1,16 @@
+# Build output and IDE files — never commit these
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# Signing keys — keep these private and backed up, never in Git
+*.jks
+*.keystore

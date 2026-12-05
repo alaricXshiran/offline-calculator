@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ backup rules. Empty sections = back up all app data (history + settings).
+     Android itself does the backup, so the app needs no internet permission. -->
+<data-extraction-rules>
+    <cloud-backup />
+    <device-transfer />
+</data-extraction-rules>
