@@ -1,0 +1,191 @@
+/* Colours copied from the Android app's theme (Theme.kt), light mode first */
+:root {
+  --bg: #fdfcff;
+  --text: #1b1b1f;
+  --key: #e0e2ec;          /* number keys (surfaceVariant) */
+  --key-text: #43474e;
+  --op: #d1e4ff;           /* operator keys (primaryContainer) */
+  --op-text: #001d36;
+  --fn: #d7e3f7;           /* scientific keys (secondaryContainer) */
+  --fn-text: #101c2b;
+  --clear: #ffdad6;        /* AC key (tertiaryContainer) */
+  --clear-text: #410002;
+  --equals: #1f4e79;       /* = key and anything switched on (primary) */
+  --equals-text: #ffffff;
+  --muted: #5f6368;
+  --error: #ba1a1a;        /* error messages */
+}
+
+/* Dark mode: used automatically when the phone is in dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121316;
+    --text: #e3e2e6;
+    --key: #43474e;
+    --key-text: #c3c7cf;
+    --op: #00497d;
+    --op-text: #d1e4ff;
+    --fn: #3b4858;
+    --fn-text: #d7e3f7;
+    --clear: #93000a;
+    --clear-text: #ffdad6;
+    --equals: #9ecaff;
+    --equals-text: #003258;
+    --muted: #a8abb3;
+    --error: #ffb4ab;
+  }
+}
+
+/* Basic page setup: no margins, phone-style font, fill the whole screen */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;  /* no grey flash when tapping on iPhone */
+  user-select: none;                         /* stop text getting selected by fast taps */
+  -webkit-user-select: none;
+}
+button { font-family: inherit; touch-action: manipulation; cursor: pointer; } /* no double-tap zoom */
+
+/* The calculator: top bar, display, then the keypads at the bottom.
+   The env(safe-area-inset-…) values keep it clear of the iPhone notch and home bar. */
+.calc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100dvh;                            /* dvh = real visible height on mobile Safari */
+  max-width: 28rem;                          /* on a computer, don't stretch too wide */
+  margin: 0 auto;
+  padding: calc(0.75rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right))
+           calc(0.75rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
+}
+
+/* Top bar: the Simple / Advanced switch in the middle, History on the right */
+.topbar { display: flex; align-items: center; }
+.topbar-side { flex: 1; display: flex; justify-content: flex-end; }
+.modes { display: inline-flex; background: var(--key); border-radius: 999px; padding: 3px; }
+.mode {
+  border: none; background: transparent; color: var(--key-text);
+  font-size: 0.95rem; padding: 0.35rem 1rem; border-radius: 999px;
+}
+.mode[aria-pressed="true"] { background: var(--equals); color: var(--equals-text); }
+
+/* Display takes all the space left over; text sits at the bottom right */
+.display {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: right;
+  padding: 0 0.5rem;
+  overflow: hidden;
+}
+/* Each line stays on one row; if it's too long you can swipe it sideways */
+.line       { white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.line::-webkit-scrollbar { display: none; }
+.previous   { font-size: 1.25rem; color: var(--muted); min-height: 1.6rem; }
+.expression { font-size: 3.5rem; min-height: 4.2rem; line-height: 1.2; }  /* app.js shrinks it for long sums */
+.result     { font-size: 1.6rem; color: var(--muted); min-height: 2.1rem; }
+.result.error { color: var(--error); }
+
+/* The blinking cursor in Advanced mode: a thin bar between characters */
+.cursor {
+  display: inline-block; width: 2px; height: 0.9em; margin: 0 -1px;
+  vertical-align: -0.1em; background: var(--equals);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Keypads: equal columns of round-cornered buttons */
+.keypad { display: grid; gap: 0.5rem; }
+.numbers { grid-template-columns: repeat(4, 1fr); }
+.scientific { grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
+.k {
+  aspect-ratio: 1.15;                        /* slightly wider than tall */
+  border: none;
+  border-radius: 1.2rem;
+  background: var(--key);
+  color: var(--key-text);
+  font-size: 1.6rem;
+}
+.k:active, .bar:active, .mode:active { filter: brightness(0.9); }  /* small "pressed" effect */
+.op     { background: var(--op);     color: var(--op-text); }
+.fn     { background: var(--fn);     color: var(--fn-text); }
+.clear  { background: var(--clear);  color: var(--clear-text); }
+.equals, .fn.on { background: var(--equals); color: var(--equals-text); }
+
+/* Edit bar: small text buttons in a row */
+.editbar { display: flex; align-items: center; gap: 0.25rem; }
+.editbar .spacer { flex: 1; }
+.bar {
+  border: none; background: transparent; color: var(--equals);
+  font-size: 1.3rem; min-width: 2.75rem; height: 2.5rem; border-radius: 0.75rem;
+}
+.bar:disabled { opacity: 0.35; }
+.angle { font-size: 1rem; font-weight: 600; }
+
+/* Simple mode hides the Advanced-only parts */
+body:not(.advanced) .advanced-only { display: none; }
+
+/* Advanced mode: shorter keys so both keypads fit on the screen */
+.advanced .k { aspect-ratio: auto; height: min(3.3rem, 7dvh); font-size: 1.35rem; border-radius: 1rem; }
+.advanced .scientific .k { height: min(2.6rem, 5.5dvh); font-size: 1.05rem; border-radius: 0.8rem; }
+
+/* Small text buttons (history actions, "Got it") */
+.small {
+  border: none; background: var(--fn); color: var(--fn-text);
+  font-size: 0.85rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+}
+
+/* One-time iPhone tip about Add to Home Screen */
+.tip {
+  display: flex; align-items: center; gap: 0.5rem;
+  background: var(--fn); color: var(--fn-text);
+  border-radius: 1rem; padding: 0.6rem 0.75rem; font-size: 0.9rem;
+}
+.tip .small { background: var(--equals); color: var(--equals-text); flex-shrink: 0; }
+[hidden] { display: none !important; }  /* make sure hidden things stay hidden */
+
+/* History panel: fills the calculator area, list scrolls */
+.calc { position: relative; }
+.history {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; gap: 0.5rem;
+  background: var(--bg);
+  padding: calc(0.75rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right))
+           calc(0.75rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
+  user-select: text; -webkit-user-select: text;  /* allow selecting text in the history */
+}
+.history-head { display: flex; align-items: center; gap: 0.35rem; }
+.history-head h2 { margin: 0; font-size: 1.25rem; }
+.history-head .spacer { flex: 1; }
+#history-search {
+  font: inherit; font-size: 16px;   /* 16px stops iPhone zooming in when you tap the box */
+  padding: 0.6rem 0.9rem; border-radius: 999px; border: 1px solid var(--key);
+  background: var(--bg); color: var(--text);
+}
+.history-setting { font-size: 0.85rem; color: var(--muted); display: flex; gap: 0.4rem; align-items: center; }
+.history-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.history-list h3 { color: var(--equals); font-size: 0.85rem; margin: 1rem 0 0.25rem; }
+.history-row { border-bottom: 1px solid var(--key); padding: 0.4rem 0; }
+.history-use {
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%;
+  border: none; background: none; color: var(--text); text-align: left; padding: 0.25rem 0;
+}
+.h-expression { color: var(--muted); word-break: break-all; }
+.h-result { font-size: 1.4rem; word-break: break-all; }
+.h-time { font-size: 0.75rem; color: var(--muted); }
+.history-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.history-empty { color: var(--muted); text-align: center; margin-top: 3rem; padding: 0 1rem; }
+
+/* "Copied" style message, slides up from the bottom */
+.toast {
+  position: absolute; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom)); z-index: 3;
+  transform: translate(-50%, 200%); opacity: 0; transition: 0.2s;
+  background: var(--text); color: var(--bg); padding: 0.6rem 1.1rem; border-radius: 999px; font-size: 0.9rem;
+  pointer-events: none;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }

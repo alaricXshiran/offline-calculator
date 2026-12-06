@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- viewport-fit=cover lets the app use the whole iPhone screen, including around the notch -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACalculator</title>
+
+<!-- iPhone "Add to Home Screen" settings: open full screen like an app, with this name -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ACalculator">
+
+<!-- Colour of the browser bar: light and dark versions -->
+<meta name="theme-color" content="#fdfcff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+
+<!-- Installable app: name, icons and colours (manifest), plus the iPhone home-screen icon -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="calc">
+
+  <!-- Top bar: switch between Simple and Advanced mode, and open the history -->
+  <header class="topbar">
+    <span class="topbar-side"></span>
+    <div class="modes" role="group" aria-label="Mode">
+      <button id="mode-simple" class="mode" aria-pressed="true">Simple</button>
+      <button id="mode-advanced" class="mode" aria-pressed="false">Advanced</button>
+    </div>
+    <span class="topbar-side"><button id="history-open" class="bar" aria-label="History">🕘</button></span>
+  </header>
+
+  <!-- iPhone only, once: how to put the calculator on the Home Screen (app.js decides when to show it) -->
+  <div id="install-tip" class="tip" hidden>
+    <span>Install it: tap <strong>Share</strong> then <strong>Add to Home Screen</strong>. It works offline.</span>
+    <button id="install-tip-close" class="small">Got it</button>
+  </div>
+
+  <!-- The display: last calculation (after "="), what you're typing, and the live answer or an error -->
+  <section class="display" aria-live="polite">
+    <div id="previous" class="previous line"></div>
+    <div id="expression" class="expression line">0</div>
+    <div id="result" class="result line"></div>
+  </section>
+
+  <!-- Advanced mode only: undo/redo, move the cursor, degrees/radians -->
+  <nav class="editbar advanced-only">
+    <button data-key="undo" class="bar" aria-label="Undo">↶</button>
+    <button data-key="redo" class="bar" aria-label="Redo">↷</button>
+    <span class="spacer"></span>
+    <button data-key="left" class="bar" aria-label="Move cursor left">◀</button>
+    <button data-key="right" class="bar" aria-label="Move cursor right">▶</button>
+    <button id="angle" class="bar angle" aria-label="Degrees or radians">DEG</button>
+  </nav>
+
+  <!-- Advanced mode only: the scientific keys. app.js fills this in, because 2nd changes the labels -->
+  <section id="scientific" class="keypad scientific advanced-only"></section>
+
+  <!-- The number pad, in both modes. Each button has a data-key; app.js reads it -->
+  <section class="keypad numbers">
+    <button data-key="clear"    class="k clear">AC</button>
+    <button data-key="brackets" class="k op">( )</button>
+    <button data-key="%"        class="k op">%</button>
+    <button data-key="÷"        class="k op">÷</button>
+
+    <button data-key="7" class="k">7</button>
+    <button data-key="8" class="k">8</button>
+    <button data-key="9" class="k">9</button>
+    <button data-key="×" class="k op">×</button>
+
+    <button data-key="4" class="k">4</button>
+    <button data-key="5" class="k">5</button>
+    <button data-key="6" class="k">6</button>
+    <button data-key="−" class="k op">−</button>
+
+    <button data-key="1" class="k">1</button>
+    <button data-key="2" class="k">2</button>
+    <button data-key="3" class="k">3</button>
+    <button data-key="+" class="k op">+</button>
+
+    <button data-key="0"         class="k">0</button>
+    <button data-key="."         class="k">.</button>
+    <button data-key="backspace" class="k" aria-label="Delete">⌫</button>
+    <button data-key="equals"    class="k equals">=</button>
+  </section>
+
+  <!-- History panel: covers the calculator while open -->
+  <section id="history" class="history" hidden aria-label="History">
+    <header class="history-head">
+      <button id="history-close" class="bar" aria-label="Back">←</button>
+      <h2>History</h2>
+      <span class="spacer"></span>
+      <button id="history-share" class="small">Share all</button>
+      <button id="history-export" class="small">Export</button>
+      <button id="history-clear" class="small">Clear</button>
+    </header>
+    <input id="history-search" type="search" placeholder="Search history" autocomplete="off">
+    <label class="history-setting"><input id="history-save" type="checkbox" checked> Save history (keep each calculation after you press =)</label>
+    <div id="history-list" class="history-list"></div>
+  </section>
+
+  <!-- Short messages like "Copied" -->
+  <div id="toast" class="toast" role="status"></div>
+</main>
+
+<!-- Scripts, in order: the decimal maths library, the engine, the keypad rules, history, then the page wiring -->
+<script src="decimal.js"></script>
+<script src="engine.js"></script>
+<script src="calculator.js"></script>
+<script src="history.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

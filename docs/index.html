@@ -4,13 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACalculator — free offline scientific calculator</title>
-<!-- The project's home page on GitHub Pages: no scripts, fonts or trackers -->
+<!-- The project's home page on GitHub Pages: no fonts or trackers; one tiny script spots iPhones -->
+<link rel="icon" type="image/png" sizes="32x32" href="app/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png">
 <style>
   body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #1b1b1f; }
   h1 { color: #1F4E79; margin-bottom: 0; }
   a { color: #1F4E79; }
   ul { padding-left: 1.2rem; }
-  @media (prefers-color-scheme: dark) { body { background: #121316; color: #e3e2e6; } h1, a { color: #9ECAFF; } }
+  /* The box that points to the web version (for iPhone, iPad and computers) */
+  .web { background: #D7E3F7; color: #101C2B; border-radius: 1rem; padding: 0.75rem 1rem; }
+  .web a.button { display: inline-block; background: #1F4E79; color: #fff; text-decoration: none; padding: 0.5rem 1rem; border-radius: 999px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121316; color: #e3e2e6; } h1, a { color: #9ECAFF; }
+    .web { background: #3B4858; color: #D7E3F7; } .web a.button { background: #9ECAFF; color: #003258; }
+  }
 </style>
 </head>
 <body>
@@ -23,6 +31,13 @@
   <li>English, Sinhala and Tamil · light and dark themes · works on Android 7.0 and newer</li>
   <li>No ads, no accounts, no tracking, no internet permission</li>
 </ul>
+<!-- Web version: works on iPhone, iPad and computers. Moved to the top for Apple visitors (script below) -->
+<div class="web" id="web">
+  <p><strong>On iPhone, iPad or a computer?</strong> Use ACalculator in your browser — free, no download.
+  On iPhone, open it in Safari, then tap Share → <strong>Add to Home Screen</strong> to get the app icon. It works offline.</p>
+  <p><a class="button" href="app/">Open the web version</a></p>
+</div>
+<p id="android-note" hidden><small>The APK download below is for Android phones only; it can't be installed on an iPhone or iPad.</small></p>
 <p>
   <a href="https://github.com/alaricXshiran/offline-calculator/releases/latest"><strong>Download the APK</strong></a> ·
   <a href="https://github.com/alaricXshiran/offline-calculator">Source code on GitHub</a> ·
@@ -30,5 +45,14 @@
   <a href="https://github.com/alaricXshiran/offline-calculator/issues">Report a problem</a>
 </p>
 <p><small>© 2026 Alaric Shiran · MIT License</small></p>
+<script>
+  // iPhone or iPad visitor: put the web version first and explain that the APK is Android-only
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPads say "Mac" but have touch
+  if (isApple) {
+    document.querySelector('h1').after(document.getElementById('web'));
+    document.getElementById('android-note').hidden = false;
+  }
+</script>
 </body>
 </html>
