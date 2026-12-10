@@ -40,27 +40,47 @@ const History = (() => {
   }
 
   // ----- Text for the screen and for sharing -----
-  const expressionText = (item) => formatExpression(item.tokens.join(''));
-  const resultText = (item) => { try { return formatResult(new D(item.result)); } catch { return item.result; } };
-  const shareLine = (item) => `${expressionText(item)} = ${resultText(item)}`; // "12×(3+4) = 84"
+  // Worked out once per calculation and remembered, so searching 500 items stays fast
+  const texts = new WeakMap();
+  function textOf(item) {
+    let t = texts.get(item);
+    if (!t) {
+      const expression = formatExpression(item.tokens.join(''));
+      let result;
+      try { result = formatResult(new D(item.result)); } catch { result = item.result; }
+      const line = `${expression} = ${result}`; // "12×(3+4) = 84"
+      t = { expression, result, line, search: line.toLowerCase(), searchNoCommas: line.replace(/,/g, '').toLowerCase() };
+      texts.set(item, t);
+    }
+    return t;
+  }
+  const expressionText = (item) => textOf(item).expression;
+  const resultText = (item) => textOf(item).result;
+  const shareLine = (item) => textOf(item).line;
   const allText = () => 'My calculations\n\n' + items.map(shareLine).join('\n');
 
-  // "Today", "Yesterday", or a date like "4 Dec"
+  // Date and time formatters, made once: making a new one for every row (toLocaleDateString)
+  // took seconds for a long history on a slow phone
+  const DATE = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  // "Today", "Yesterday", or a date like "4 Dec 2026"
   function dayLabel(time) {
-    const day = new Date(time).toDateString();
+    const day = new Date(time);
     const today = new Date();
-    if (day === today.toDateString()) return 'Today';
+    const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    if (sameDay(day, today)) return 'Today';
     today.setDate(today.getDate() - 1);
-    if (day === today.toDateString()) return 'Yesterday';
-    return new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    if (sameDay(day, today)) return 'Yesterday';
+    return DATE.format(day);
   }
 
   // ----- Drawing the list -----
   function draw() {
     const query = search.value.trim().toLowerCase();
     // Search matches what's on screen, so "1,234" and "1234" both work
-    const shown = items.filter((item) => !query || shareLine(item).toLowerCase().includes(query)
-      || shareLine(item).replace(/,/g, '').toLowerCase().includes(query));
+    const shown = items.filter((item) => !query || textOf(item).search.includes(query)
+      || textOf(item).searchNoCommas.includes(query));
     list.replaceChildren();
     if (!shown.length) {
       const empty = document.createElement('p');
@@ -69,8 +89,20 @@ const History = (() => {
       list.append(empty);
       return;
     }
-    let lastDay = null;
-    for (const item of shown) {
+    pending = shown;
+    lastDay = null;
+    drawMore();
+  }
+
+  // Long histories are drawn 50 rows at a time, the next 50 when you scroll near the end,
+  // so opening the panel and searching stay quick even with 500 calculations
+  const BATCH = 50;
+  let pending = [];    // rows matching the search that aren't drawn yet
+  let lastDay = null;  // the day heading the last drawn row was under
+  function drawMore() {
+    const batch = pending.slice(0, BATCH);
+    pending = pending.slice(BATCH);
+    for (const item of batch) {
       const label = dayLabel(item.time);
       if (label !== lastDay) { // a heading above each day's calculations
         const heading = document.createElement('h3');
@@ -81,6 +113,9 @@ const History = (() => {
       list.append(row(item));
     }
   }
+  list.addEventListener('scroll', () => {
+    if (pending.length && list.scrollTop + list.clientHeight > list.scrollHeight - 800) drawMore();
+  }, { passive: true });
 
   // One calculation: tap it to use it again; small buttons to copy, share or delete
   function row(item) {
@@ -97,7 +132,7 @@ const History = (() => {
     result.textContent = '= ' + resultText(item);
     const time = document.createElement('span');
     time.className = 'h-time';
-    time.textContent = new Date(item.time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    time.textContent = TIME.format(item.time);
     use.append(expression, result, time);
     use.addEventListener('click', () => { close(); onUse(item.tokens); });
 

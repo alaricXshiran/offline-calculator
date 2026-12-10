@@ -264,15 +264,22 @@ private fun HistoryRowItem(
 }
 
 // Adds "Today", "Yesterday" or a date above each day's calculations
+// Each day's label is worked out once, not once per row: formatting a date is slow, and this
+// runs again on every letter typed in the search box
 private fun groupByDay(context: Context, rows: List<HistoryRow>): List<HistoryEntry> {
     val entries = mutableListOf<HistoryEntry>()
     var lastLabel: String? = null
+    val labels = HashMap<Long, String>()
+    val zone = java.util.TimeZone.getDefault()
     for (row in rows) {
         val time = row.item.createdAt
-        val label = when {
-            DateUtils.isToday(time) -> context.getString(R.string.today)
-            DateUtils.isToday(time + DateUtils.DAY_IN_MILLIS) -> context.getString(R.string.yesterday)
-            else -> DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+        val day = (time + zone.getOffset(time)) / DateUtils.DAY_IN_MILLIS // the calendar day, in local time
+        val label = labels.getOrPut(day) {
+            when {
+                DateUtils.isToday(time) -> context.getString(R.string.today)
+                DateUtils.isToday(time + DateUtils.DAY_IN_MILLIS) -> context.getString(R.string.yesterday)
+                else -> DateUtils.formatDateTime(context, time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+            }
         }
         if (label != lastLabel) {
             entries += HistoryEntry.Day(label)

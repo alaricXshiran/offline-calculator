@@ -6,7 +6,7 @@
 // files, so the browser sees a new sw.js, downloads the new set in the background, and uses it from
 // the next visit. (The web tests fail if you forget.) If you add or remove a file, update FILES too.
 
-const VERSION = 'acalc-69aea27173c9';
+const VERSION = 'acalc-fd72768902a2';
 const FILES = [
   './',
   'index.html',

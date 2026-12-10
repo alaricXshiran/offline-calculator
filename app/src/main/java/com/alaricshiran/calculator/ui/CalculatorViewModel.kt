@@ -13,6 +13,7 @@ import com.alaricshiran.calculator.engine.AngleMode
 import com.alaricshiran.calculator.engine.CalcError
 import com.alaricshiran.calculator.engine.Fractions
 import com.alaricshiran.calculator.engine.NumberFormatter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -81,7 +83,8 @@ class CalculatorViewModel(
     private val _state = MutableStateFlow(CalculatorUiState())
     val state: StateFlow<CalculatorUiState> = _state.asStateFlow()
 
-    // The saved calculations, formatted for this phone's region and the decimal-places setting
+    // The saved calculations, formatted for this phone's region and the decimal-places setting.
+    // Formatted in the background (flowOn), so a long history can't stutter the screen after "="
     val history: StateFlow<List<HistoryRow>> = combine(historyRepository.items, settings.decimalPlaces) { items, places ->
         val symbols = currentSymbols()
         items.map { item ->
@@ -91,7 +94,7 @@ class CalculatorViewModel(
                 result = NumberFormatter.formatResult(item.result, symbols, places),
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         publish()
