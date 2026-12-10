@@ -189,3 +189,15 @@ body:not(.advanced) .advanced-only { display: none; }
   pointer-events: none;
 }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+/* The clock icon on the History button: drawn with lines in the button's colour */
+.icon { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; vertical-align: middle; }
+
+/* History: the Download row under the search box */
+.history-export { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
+
+/* Text for screen readers only: not shown, but read aloud */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

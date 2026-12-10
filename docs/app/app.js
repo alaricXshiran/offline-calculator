@@ -18,6 +18,17 @@ function pressKey(key) {
   if (done) History.add(done);
   saveDraft();
   render();
+  // Screen readers: say the answer after "=", or what went wrong (the keys already say their own names)
+  if (done) announce('equals ' + answerText(done.result));
+  else if (calc.error) announce(ERRORS[calc.error]);
+  else if (key.type === 'clear') announce('Cleared');
+}
+
+// Puts text in the hidden live region, which screen readers read aloud
+const announcer = document.getElementById('announce');
+function announce(message) {
+  announcer.textContent = '';
+  requestAnimationFrame(() => { announcer.textContent = message.replace(/−/g, 'minus '); });
 }
 
 // ---------- Remembering settings between visits ----------
@@ -73,6 +84,19 @@ const SCIENTIFIC = [
   [['S⇔D', 'fraction']],
 ];
 
+// What screen readers say for each scientific key, and its computer-keyboard shortcut (see KEYBOARD below)
+const SPOKEN = {
+  '2nd': ['second function', ''], 'sin': ['sine', 's'], 'sin⁻¹': ['inverse sine', 'S'],
+  'cos': ['cosine', 'c'], 'cos⁻¹': ['inverse cosine', 'C'], 'tan': ['tangent', 't'], 'tan⁻¹': ['inverse tangent', 'T'],
+  'π': ['pi', 'p'], 'ln': ['natural log', 'l'], 'eˣ': ['e to the power', 'L'], 'log': ['log', 'g'],
+  '10ˣ': ['ten to the power', 'G'], '√': ['square root', 'r'], '∛': ['cube root', 'R'], 'xʸ': ['power', '^'],
+  'mod': ['mod', 'm'], 'e': ['e', 'e'], '|x|': ['absolute value', 'a'], 'x²': ['squared', ''],
+  '1/x': ['reciprocal', ''], 'x!': ['factorial', '!'], 'x³': ['cubed', ''], '(': ['open bracket', '('],
+  ')': ['close bracket', ')'], 'Ans': ['previous answer', 'A'], 'nCr': ['combinations', ''],
+  'nPr': ['permutations', ''], 'x̄': ['mean', ''], 'σx': ['population standard deviation', ''],
+  'sx': ['sample standard deviation', ''], 'Σx': ['sum', ''], ',': ['comma', ','], 'S⇔D': ['show as fraction', 'f'],
+};
+
 // Builds the 20 scientific buttons once; drawScientific() updates their labels
 const scientificPanel = document.getElementById('scientific');
 const scientificButtons = SCIENTIFIC.map((choices, index) => {
@@ -87,8 +111,14 @@ function drawScientific() {
     const [label, type] = (ui.second && choices[1]) || choices[0]; // 2nd version if there is one
     const button = scientificButtons[index];
     button.textContent = label;
+    const [spoken, shortcut] = SPOKEN[label] || [label, ''];
+    button.setAttribute('aria-label', spoken);
+    button.title = shortcut ? `${spoken} (key: ${shortcut})` : spoken; // tooltip on a computer
     // "2nd" and "S⇔D" light up while they're switched on
-    button.classList.toggle('on', (type === 'second' && ui.second) || (type === 'fraction' && ui.fractions));
+    const on = (type === 'second' && ui.second) || (type === 'fraction' && ui.fractions);
+    button.classList.toggle('on', on);
+    if (type === 'second' || type === 'fraction') button.setAttribute('aria-pressed', String(on));
+    else button.removeAttribute('aria-pressed');
   });
 }
 
@@ -96,7 +126,11 @@ scientificPanel.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-index]');
   if (!button) return;
   const choices = SCIENTIFIC[button.dataset.index];
-  const [, type, value] = (ui.second && choices[1]) || choices[0];
+  pressScientific((ui.second && choices[1]) || choices[0]);
+});
+
+// A scientific key, from a tap or the computer keyboard
+function pressScientific([, type, value]) {
   if (type === 'second') ui.second = !ui.second;
   else if (type === 'fraction') ui.fractions = !ui.fractions;
   else {
@@ -106,7 +140,7 @@ scientificPanel.addEventListener('click', (event) => {
     return;
   }
   render();
-});
+}
 
 // ---------- The number pad and edit bar ----------
 
@@ -117,7 +151,7 @@ function keyFromName(name) {
     case '.': return { type: 'decimal' };
     case '+': case '−': case '×': case '÷': return { type: 'operator', value: name };
     case '%': return { type: 'percent' };
-    case 'brackets': case 'backspace': case 'clear': case 'equals':
+    case 'brackets': case 'open': case 'close': case 'backspace': case 'clear': case 'equals':
     case 'undo': case 'redo': case 'left': case 'right':
       return { type: name };
     default: return null;
@@ -244,18 +278,33 @@ function characterAt(x, y) {
 }
 
 // ---------- Keyboard on a computer ----------
-const KEYBOARD = { '+': '+', '-': '−', '*': '×', '/': '÷', '.': '.', '%': '%', '(': 'brackets', ')': 'brackets',
+const KEYBOARD = { '+': '+', '-': '−', '*': '×', '/': '÷', '.': '.', '%': '%', '(': 'open', ')': 'close',
   Enter: 'equals', '=': 'equals', Backspace: 'backspace', Escape: 'clear', Delete: 'clear',
   ArrowLeft: 'left', ArrowRight: 'right' };
+// Advanced mode only: letters for the scientific keys (capital = the 2nd function), shown in each key's tooltip
+const SCIENTIFIC_KEYBOARD = Object.fromEntries(Object.entries(SPOKEN)
+  .filter(([label, [, shortcut]]) => shortcut && !'()'.includes(shortcut))
+  .map(([label, [, shortcut]]) => [shortcut, label]));
+// The scientific key (as [label, type, value]) with this label
+function scientificKey(label) {
+  for (const choices of SCIENTIFIC) for (const key of choices) if (key[0] === label) return key;
+  return null;
+}
 document.addEventListener('keydown', (event) => {
   if (History.isOpen) { if (event.key === 'Escape') History.close(); return; } // typing in the search box
   if (event.ctrlKey || event.metaKey || event.altKey) {
-    // Ctrl+Z / Ctrl+Y for undo and redo
+    // Ctrl+Z to undo; Ctrl+Y or Ctrl+Shift+Z to redo
     const k = event.key.toLowerCase();
-    if (k === 'z' || k === 'y') { event.preventDefault(); pressKey({ type: k === 'z' ? 'undo' : 'redo' }); }
+    if (k === 'z' || k === 'y') { event.preventDefault(); pressKey({ type: k === 'z' && !event.shiftKey ? 'undo' : 'redo' }); }
     return;
   }
-  const name = event.key >= '0' && event.key <= '9' ? event.key : KEYBOARD[event.key];
+  if (ui.advanced && SCIENTIFIC_KEYBOARD[event.key]) {
+    event.preventDefault();
+    ui.second = false; // the letter already says which function: lowercase normal, capital 2nd
+    pressScientific(scientificKey(SCIENTIFIC_KEYBOARD[event.key]));
+    return;
+  }
+  const name = event.key.length === 1 && event.key >= '0' && event.key <= '9' ? event.key : KEYBOARD[event.key];
   if (!name) return;
   event.preventDefault(); // stop "/" opening quick find, Enter re-clicking a button, etc.
   if ((name === 'left' || name === 'right') && !ui.advanced) return; // no cursor in Simple mode

@@ -31,7 +31,10 @@
       <button id="mode-simple" class="mode" aria-pressed="true">Simple</button>
       <button id="mode-advanced" class="mode" aria-pressed="false">Advanced</button>
     </div>
-    <span class="topbar-side"><button id="history-open" class="bar" aria-label="History">🕘</button></span>
+    <span class="topbar-side"><button id="history-open" class="bar" aria-label="History" title="History">
+      <!-- A clock drawn in the text colour, so it looks the same on every phone (emoji don't) -->
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </button></span>
   </header>
 
   <!-- iPhone only, once: how to put the calculator on the Home Screen (app.js decides when to show it) -->
@@ -41,11 +44,13 @@
   </div>
 
   <!-- The display: last calculation (after "="), what you're typing, and the live answer or an error -->
-  <section class="display" aria-live="polite">
+  <section class="display">
     <div id="previous" class="previous line"></div>
     <div id="expression" class="expression line">0</div>
     <div id="result" class="result line"></div>
   </section>
+  <!-- Screen readers only: says the answer after "=", or an error (app.js fills it in) -->
+  <div id="announce" class="sr-only" aria-live="polite"></div>
 
   <!-- Advanced mode only: undo/redo, move the cursor, degrees/radians -->
   <nav class="editbar advanced-only">
@@ -54,7 +59,7 @@
     <span class="spacer"></span>
     <button data-key="left" class="bar" aria-label="Move cursor left">◀</button>
     <button data-key="right" class="bar" aria-label="Move cursor right">▶</button>
-    <button id="angle" class="bar angle" aria-label="Degrees or radians">DEG</button>
+    <button id="angle" class="bar angle" aria-label="Degrees or radians" title="Degrees or radians">DEG</button>
   </nav>
 
   <!-- Advanced mode only: the scientific keys. app.js fills this in, because 2nd changes the labels -->
@@ -62,30 +67,30 @@
 
   <!-- The number pad, in both modes. Each button has a data-key; app.js reads it -->
   <section class="keypad numbers">
-    <button data-key="clear"    class="k clear">AC</button>
-    <button data-key="brackets" class="k op">( )</button>
-    <button data-key="%"        class="k op">%</button>
-    <button data-key="÷"        class="k op">÷</button>
+    <button data-key="clear"    class="k clear" aria-label="All clear">AC</button>
+    <button data-key="brackets" class="k op" aria-label="Brackets">( )</button>
+    <button data-key="%"        class="k op" aria-label="Percent">%</button>
+    <button data-key="÷"        class="k op" aria-label="Divide">÷</button>
 
     <button data-key="7" class="k">7</button>
     <button data-key="8" class="k">8</button>
     <button data-key="9" class="k">9</button>
-    <button data-key="×" class="k op">×</button>
+    <button data-key="×" class="k op" aria-label="Times">×</button>
 
     <button data-key="4" class="k">4</button>
     <button data-key="5" class="k">5</button>
     <button data-key="6" class="k">6</button>
-    <button data-key="−" class="k op">−</button>
+    <button data-key="−" class="k op" aria-label="Minus">−</button>
 
     <button data-key="1" class="k">1</button>
     <button data-key="2" class="k">2</button>
     <button data-key="3" class="k">3</button>
-    <button data-key="+" class="k op">+</button>
+    <button data-key="+" class="k op" aria-label="Plus">+</button>
 
     <button data-key="0"         class="k">0</button>
-    <button data-key="."         class="k">.</button>
+    <button data-key="."         class="k" aria-label="Point">.</button>
     <button data-key="backspace" class="k" aria-label="Delete">⌫</button>
-    <button data-key="equals"    class="k equals">=</button>
+    <button data-key="equals"    class="k equals" aria-label="Equals">=</button>
   </section>
 
   <!-- History panel: covers the calculator while open -->
@@ -95,10 +100,15 @@
       <h2>History</h2>
       <span class="spacer"></span>
       <button id="history-share" class="small">Share all</button>
-      <button id="history-export" class="small">Export</button>
       <button id="history-clear" class="small">Clear</button>
     </header>
-    <input id="history-search" type="search" placeholder="Search history" autocomplete="off">
+    <input id="history-search" type="search" placeholder="Search history" autocomplete="off" aria-label="Search history">
+    <!-- Download the whole history: plain text, or CSV to open in Excel, Numbers or Google Sheets -->
+    <div class="history-export">
+      <span>Download:</span>
+      <button id="history-export" class="small">Text</button>
+      <button id="history-export-csv" class="small">Spreadsheet (CSV)</button>
+    </div>
     <label class="history-setting"><input id="history-save" type="checkbox" checked> Save history (keep each calculation after you press =)</label>
     <div id="history-list" class="history-list"></div>
   </section>

@@ -110,10 +110,13 @@ class Calculator {
   takeCompleted() { const done = this.completed; this.completed = null; return done; }
 
   // Bring back an unfinished calculation saved when the page was closed
+  // Throws (and changes nothing) if the saved text is damaged.
   restore(tokens) {
+    const showingAnswer = tokens.length === 1 && isStoredAnswer(tokens[0]);
+    const ans = showingAnswer ? new D(tokens[0].slice(1, -1)) : this.ans; // "#84;" → 84; throws if damaged
     this.editor.restore(tokens);
-    this.isShowingAnswer = tokens.length === 1 && isStoredAnswer(tokens[0]);
-    if (this.isShowingAnswer) this.ans = new D(tokens[0].slice(1, -1)); // "#84;" → 84
+    this.isShowingAnswer = showingAnswer;
+    this.ans = ans;
   }
 
   // Load a calculation from the history so it can be edited (undo brings back what was there)

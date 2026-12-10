@@ -15,8 +15,14 @@ const History = (() => {
   const saveToggle = document.getElementById('history-save');
 
   // ----- Storage (try/catch: private browsing can block it, and the calculator must still work) -----
+  // Keeps only entries with the right shape, so one damaged entry can't break the panel
   function load() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((item) => item && typeof item === 'object'
+      && Array.isArray(item.tokens) && item.tokens.every((t) => typeof t === 'string')
+      && typeof item.result === 'string' && Number.isFinite(item.time));
   }
   function persist() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { /* not saved, but still shown */ }
@@ -126,14 +132,30 @@ const History = (() => {
       copy(text);
     }
   }
-  // Downloads the whole history as a .txt file
-  function exportFile() {
-    const url = URL.createObjectURL(new Blob([allText()], { type: 'text/plain' }));
+  // Downloads a file made on this device (nothing is uploaded)
+  function download(text, fileName, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'calculator-history.txt';
+    link.download = fileName;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // A spreadsheet file: Date, Time, Calculation, Answer (oldest first, like a list on paper).
+  // The answer is a plain number (no thousands commas, normal minus) so spreadsheets can add it up.
+  function csvText() {
+    const cell = (text) => '"' + String(text).replace(/"/g, '""') + '"';
+    const pad = (n) => String(n).padStart(2, '0');
+    const rows = [...items].reverse().map((item) => {
+      const t = new Date(item.time);
+      const date = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+      const time = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+      const answer = resultText(item).replace(/,/g, '').replace(/−/g, '-');
+      return [date, time, cell(expressionText(item)), answer].join(',');
+    });
+    // \uFEFF at the start tells Excel the file is UTF-8, so × ÷ − show properly
+    return '\uFEFF' + ['Date,Time,Calculation,Answer', ...rows].join('\r\n') + '\r\n';
   }
 
   // A short message at the bottom of the screen
@@ -154,7 +176,10 @@ const History = (() => {
   document.getElementById('history-close').addEventListener('click', close);
   search.addEventListener('input', draw);
   document.getElementById('history-share').addEventListener('click', () => (items.length ? share(allText()) : toast('No calculations yet')));
-  document.getElementById('history-export').addEventListener('click', () => (items.length ? exportFile() : toast('No calculations yet')));
+  document.getElementById('history-export').addEventListener('click', () => (items.length
+    ? download(allText(), 'calculator-history.txt', 'text/plain') : toast('No calculations yet')));
+  document.getElementById('history-export-csv').addEventListener('click', () => (items.length
+    ? download(csvText(), 'calculator-history.csv', 'text/csv') : toast('No calculations yet')));
   document.getElementById('history-clear').addEventListener('click', () => {
     if (!items.length) return;
     // confirm() shows the phone's own "OK / Cancel" box

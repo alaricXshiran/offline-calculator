@@ -1,0 +1,26 @@
+# Runs the web version's tests on every push and pull request that touches it.
+# parity.test.js reads the Android app's engine tests, so a change there runs these too:
+# both apps must give the same answers.
+name: Web tests
+
+on:
+  push:
+    branches: [ master, main ]
+    paths: [ 'docs/app/**', 'tests/web/**', 'app/src/test/**', '.github/workflows/web.yml' ]
+  pull_request:
+    paths: [ 'docs/app/**', 'tests/web/**', 'app/src/test/**', '.github/workflows/web.yml' ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run the web tests
+        run: node --test "tests/web/*.test.js"

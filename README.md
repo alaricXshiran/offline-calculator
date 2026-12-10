@@ -35,7 +35,15 @@ Right-click `app/src/test` → **Run 'Tests in test'**, or in the Terminal tab:
 gradlew.bat testDebugUnitTest
 ```
 
-GitHub also runs them automatically on every push (see the **Actions** tab).
+The web version (`docs/app`) has its own tests. They need [Node.js](https://nodejs.org) 22 or newer:
+
+```
+node --test "tests/web/*.test.js"
+```
+
+`tests/web/parity.test.js` reads the cases straight out of the Kotlin engine tests, so a case you add there checks both apps give the same answer.
+
+GitHub also runs both sets automatically on every push (see the **Actions** tab).
 
 ## Project structure
 
@@ -54,6 +62,9 @@ app/src/main/java/com/alaricshiran/calculator/
 └── ui/                      // Compose screens: calculator, history, equations, settings, about, terms
 app/src/main/res/values-si/  // Sinhala text      values-ta/ // Tamil text
 docs/                        // the GitHub Pages site: index.html and privacy.html
+docs/app/                    // the web version (iPhone, iPad, computers): a JavaScript copy of engine/ and editor/
+tests/web/                   // tests for the web version
+scripts/stamp-sw.js          // updates the web version's offline copy (see "Changing things")
 ```
 
 ## Website and privacy policy (GitHub Pages, free)
@@ -65,6 +76,7 @@ After a minute the site is at `https://alaricxshiran.github.io/offline-calculato
 
 - **Terms:** edit `TERMS.md`, copy it over `app/src/main/res/raw/terms_of_use.txt`, and bump `TERMS_VERSION` in `legal/Terms.kt` so users are asked to agree again.
 - **App name:** `app_name` in `res/values/strings.xml`. The package name (`com.alaricshiran.calculator`) can't change after publishing.
+- **Web version:** after changing anything in `docs/app`, run `node scripts/stamp-sw.js` before you commit. It gives the offline copy a new version, so people get the update on their next visit (the web tests fail if you forget). If you add or remove a file, add it to `FILES` in `docs/app/sw.js` too.
 - **Translations:** `res/values-si/strings.xml` and `res/values-ta/strings.xml` — please have native speakers check them.
 
 ## Acknowledgements
